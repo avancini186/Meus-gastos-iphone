@@ -24,7 +24,7 @@ function carregar() {
 }
 function gravar(novo) {
   try { localStorage.setItem(CHAVE, JSON.stringify(novo)); } catch {
-    avisar('Não foi salvo: o iPhone recusou a gravação. Libere espaço e tente de novo.');
+    avisar('Não foi salvo: o aparelho recusou a gravação. Libere espaço e tente de novo.');
     return false;
   }
   dados = novo;
@@ -84,6 +84,16 @@ function seletorParcelas(n, aoMudar) {
   return s;
 }
 
+// Android e computador: o navegador avisa quando dá para instalar. No iPhone, quem orienta é telaInstalar.
+let convite = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); convite = e; if (!folha.open) desenhar(); });
+addEventListener('appinstalled', () => { convite = null; if (!folha.open) desenhar(); });
+async function instalarApp() {
+  const c = convite; convite = null;
+  await c.prompt();
+  desenhar();
+}
+
 /* ---------- Anotar: digita o valor, toca em como pagou, salvou ---------- */
 function telaAnotar() {
   const visor = h('output', { 'aria-live': 'polite' });
@@ -116,7 +126,8 @@ function telaAnotar() {
   tipos.setAttribute('role', 'radiogroup'); tipos.setAttribute('aria-label', 'Tipo');
   tipos.addEventListener('change', (e) => { tipo = e.target.value; parcelas = 1; desenhar(); $('[name=tipo]:checked').focus({ preventScroll: true }); });
   return h('div', { class: `anotar ${tipo === 'entrada' ? 'entra' : ''}` },
-    h('h1', { class: 'vis' }, 'Anotar'), tipos, visor,
+    h('h1', { class: 'vis' }, 'Anotar'),
+    convite && h('button', { type: 'button', class: 'botao convite', onclick: instalarApp }, 'Instalar app'), tipos, visor,
     h('div', { class: 'detalhe' }, texto, tipo === 'saida' && ativos().some((c) => c.fechamento) && seletorParcelas(parcelas, (n) => { parcelas = n; desenhar(); $('.vezes').focus({ preventScroll: true }); })),
     h('div', { class: 'teclas' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'apaga'].map((t) =>
       h('button', { type: 'button', 'aria-label': t === 'apaga' ? 'Apagar último número' : null, onclick: () => tecla(t) }, t === 'apaga' ? icone('apaga') : t))),
@@ -173,7 +184,7 @@ function abrirAjustes() {
       ativos().length > 0 && h('ul', {}, ativos().map((c) => h('li', {}, h('button', { type: 'button', class: 'linha', onclick: () => abrirCartao(c) }, h('span', { class: 'nome' }, c.nome), h('span', { class: 'meio' }, c.fechamento ? `Fecha dia ${c.fechamento}` : 'Sai na hora'), icone('dir'))))),
       h('button', { type: 'button', class: 'botao', onclick: () => abrirCartao(null) }, 'Adicionar cartão')),
     h('section', { class: 'grupo' }, h('h2', {}, 'Cópia de segurança'),
-      h('p', { class: 'texto' }, 'As anotações ficam só neste iPhone. Se o app for apagado, elas vão junto. Salve uma cópia de vez em quando.'),
+      h('p', { class: 'texto' }, 'As anotações ficam só neste aparelho. Se o app for apagado, elas vão junto. Salve uma cópia de vez em quando.'),
       h('button', { type: 'button', class: 'botao', disabled: !tem, onclick: () => enviar(`meus-gastos-${L.isoLocal()}.json`, 'application/json', JSON.stringify(dados)) }, 'Salvar cópia'),
       h('button', { type: 'button', class: 'botao', onclick: () => arquivo.click() }, 'Restaurar cópia'), arquivo,
       h('button', { type: 'button', class: 'botao', disabled: !dados.lancamentos.length, onclick: () => enviar(`meus-gastos-${L.isoLocal()}.csv`, 'text/csv', L.csv(dados)) }, 'Exportar para planilha')),

@@ -103,3 +103,4 @@ select{font:inherit;color:inherit}
 .toque{font-size:15px;color:var(--tinta2);padding-top:18px}
 .toque+h2{padding-top:14px}
 .perigo{border:1.5px solid var(--erro)}
+.convite{min-height:44px;margin-bottom:8px;flex:none}

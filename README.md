@@ -1,6 +1,6 @@
 # aplicativo-de-controle-de-gastos-para-iphone
 
-Meus Gastos: app web para o iPhone que anota entradas e saídas em dinheiro, Pix ou cartão. É instalado pelo Safari (Compartilhar, Adicionar à Tela de Início) e funciona sem internet.
+Meus Gastos: app web para o iPhone que anota entradas e saídas em dinheiro, Pix ou cartão. É um PWA e funciona sem internet. No iPhone, instala pelo Safari (Compartilhar, Adicionar à Tela de Início); no Android e no computador, pelo botão Instalar app.
 
 ![Telas do app](docs/previa.png)
 
@@ -27,4 +27,5 @@ Ao publicar uma mudança, troque a versão em `site/sw.js`. Sem isso, os iPhones
 ```sh
 node --test tests/logic.test.mjs
 node tests/e2e.cjs /tmp/capturas   # precisa do Playwright com Chromium
+node tests/pwa.cjs                 # confere se dá para instalar
 ```
