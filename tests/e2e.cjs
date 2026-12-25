@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => { const p = path.join(site, q.url === '/
   await p.locator('#aviso button').click(); await digita('1200'); await p.fill('.oque', 'Café'); await paga('Pix');
   await p.click('[data-aba=mes]'); assert.equal(await total(), 'R$ 3.865,60'); await foto('4-mes');
   await p.click('#saiu'); assert.equal(await p.locator('.partes li').count(), 4); await foto('5-mes-aberto'); await p.click('#saiu');
-  await p.locator('.linha', { hasText: 'Mercado' }).click(); await foto('6-editar'); await p.fill('#f-valor', '20000'); await p.locator('.opcoes label', { hasText: 'Pix' }).click(); await p.click('.salvar'); assert.equal(await total(), 'R$ 3.853,10');
+  assert.ok(await p.isVisible('.toque')); await p.locator('.linha', { hasText: 'Mercado' }).click(); assert.equal(await p.textContent('.barra h1'), 'Editar saída'); await foto('6-editar'); await p.fill('#f-valor', '20000'); await p.locator('.opcoes label', { hasText: 'Pix' }).click(); await p.click('.salvar'); assert.equal(await total(), 'R$ 3.853,10');
   await p.locator('.linha', { hasText: 'Mercado' }).click(); await p.getByText('Apagar', { exact: true }).click(); assert.equal(await total(), 'R$ 4.053,10'); await p.getByText('Desfazer').click(); assert.equal(await total(), 'R$ 3.853,10');
   await p.click('[aria-label=Ajustes]'); await foto('7-ajustes'); await p.locator('dialog .linha', { hasText: 'Itaú' }).click(); await p.getByText('Remover cartão').click();
   assert.equal(await p.locator('.meio', { hasText: 'Itaú' }).count(), 1);

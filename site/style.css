@@ -100,3 +100,6 @@ h2.fatura{display:flex;justify-content:space-between;gap:12px;color:var(--tinta)
 select{font:inherit;color:inherit}
 .vezes{flex:none;width:76px;min-height:48px;border:0;border-radius:12px;background:var(--tecla);text-align:center;text-align-last:center;font-weight:600;-webkit-appearance:none;appearance:none}
 .form .vezes{width:100%;min-height:50px}
+.toque{font-size:15px;color:var(--tinta2);padding-top:18px}
+.toque+h2{padding-top:14px}
+.perigo{border:1.5px solid var(--erro)}

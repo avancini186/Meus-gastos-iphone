@@ -146,6 +146,7 @@ function telaMes() {
     h('button', { type: 'button', class: 'linha', id: 'saiu', disabled: !partes.length, 'aria-expanded': String(aberto && partes.length > 0), onclick: () => { aberto = !aberto; desenhar(); $('#saiu').focus({ preventScroll: true }); } },
       h('span', { class: 'nome' }, 'Saiu'), h('b', {}, L.reais(t.saiu)), partes.length > 0 && icone('dir')),
     aberto && partes.length > 0 && h('ul', { class: 'partes' }, partes.map((x) => h('li', {}, h('span', {}, x.id), h('span', {}, L.reais(x.total))))),
+    lista.length > 0 && h('p', { class: 'toque' }, 'Toque em uma anotação para editar ou apagar.'),
     faturas.map((c) => {
       const itens = L.porDia(lista.filter((l) => l.cartao === c.id)).flatMap((d) => d.itens);
       return [h('h2', { class: 'fatura' }, h('span', {}, `Fatura ${c.nome}`), h('span', {}, L.reais(L.totais(itens).saiu))),
@@ -242,7 +243,7 @@ function abrirLanc(l) {
     rotValor.textContent = !campoVezes.hidden && vezes > 1 ? 'Valor total da compra' : 'Valor';
     btApagar.textContent = l.parcelas > 1 ? `Apagar a compra (${l.parcelas} parcelas)` : 'Apagar';
   };
-  const form = abrirFolha(l.tipo === 'saida' ? 'Saída' : 'Entrada', [
+  const form = abrirFolha(l.tipo === 'saida' ? 'Editar saída' : 'Editar entrada', [
     h('div', {}, rotValor, valor, h('p', { id: 'e-valor', class: 'erro', role: 'alert' })),
     h('div', {}, h('label', { class: 'rot', for: 'f-desc' }, 'Descrição'), h('input', { id: 'f-desc', class: 'caixa', name: 'descricao', maxlength: 80, autocomplete: 'off', value: l.descricao })),
     h('fieldset', {}, h('legend', { class: 'rot' }, l.tipo === 'saida' ? 'Pagou com' : 'Recebeu em'), opcoes('forma', formas, l.cartao ? `cartao:${l.cartao}` : l.forma)),
