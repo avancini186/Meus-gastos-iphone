@@ -70,12 +70,7 @@ function quando(l) {
 const maiuscula = (s) => s[0].toUpperCase() + s.slice(1);
 const comoData = (iso) => new Date(`${iso}T12:00:00`);
 const nomeMes = () => maiuscula(comoData(`${mes}-01`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
-function nomeDia(iso) {
-  const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
-  if (iso === L.isoLocal()) return 'Hoje';
-  if (iso === L.isoLocal(ontem)) return 'Ontem';
-  return comoData(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
-}
+const diaMes = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
 
 const ehCredito = (id) => dados.cartoes.some((c) => c.id === id && c.fechamento);
 function seletorParcelas(n, aoMudar) {
@@ -146,8 +141,9 @@ function telaMes() {
   const ir = (n, rot) => h('button', { type: 'button', 'aria-label': rot, onclick: () => { mes = L.somaMes(mes, n); desenhar(); $(`[aria-label="${rot}"]`).focus({ preventScroll: true }); } }, icone(n < 0 ? 'esq' : 'dir'));
   const faturas = dados.cartoes.filter((c) => c.fechamento && lista.some((l) => l.cartao === c.id));
   const linha = (l, meio) => h('li', {}, h('button', { type: 'button', class: 'linha', onclick: () => abrirLanc(dados.lancamentos.find((x) => x.id === l.id)) },
-    h('span', { class: 'nome' }, l.descricao || (cartaoDe(l)?.fechamento ? 'Sem descrição' : origem(l))), meio && h('span', { class: 'meio' }, meio),
+    h('span', { class: 'data' }, diaMes(l.data)), h('span', { class: 'nome' }, l.descricao || (cartaoDe(l)?.fechamento ? 'Sem descrição' : origem(l))), meio && h('span', { class: 'meio' }, meio),
     h('b', { class: l.tipo === 'entrada' ? 'entrada' : null }, `${l.tipo === 'entrada' ? '+ ' : ''}${L.reais(l.valor)}`)));
+  const outras = L.porDia(lista.filter((l) => !cartaoDe(l)?.fechamento)).flatMap((d) => d.itens);
   const partes = L.agrupar(lista.filter((l) => l.tipo === 'saida'), origem);
   return [
     h('header', { class: 'topo' }, h('div', { class: 'mes' }, ir(-1, 'Mês anterior'), h('h1', { 'aria-live': 'polite' }, nomeMes()), ir(1, 'Próximo mês'),
@@ -161,10 +157,10 @@ function telaMes() {
     faturas.map((c) => {
       const itens = L.porDia(lista.filter((l) => l.cartao === c.id)).flatMap((d) => d.itens);
       return [h('h2', { class: 'fatura' }, h('span', {}, `Fatura ${c.nome}`), h('span', {}, L.reais(L.totais(itens).saiu))),
-        h('ul', {}, itens.map((l) => linha(l, l.parcelas > 1 ? `${l.parcela} de ${l.parcelas}` : `${l.data.slice(8)}/${l.data.slice(5, 7)}`)))];
+        h('ul', {}, itens.map((l) => linha(l, l.parcelas > 1 && `${l.parcela} de ${l.parcelas}`)))];
     }),
-    lista.length ? L.porDia(lista.filter((l) => !cartaoDe(l)?.fechamento)).map((d) => [h('h2', {}, nomeDia(d.data)), h('ul', {}, d.itens.map((l) => linha(l, l.descricao && origem(l))))])
-      : h('p', { class: 'vazio' }, 'Nada anotado neste mês.'),
+    outras.length > 0 && [faturas.length > 0 && h('h2', {}, 'Outras anotações'), h('ul', { class: 'lista' }, outras.map((l) => linha(l, l.descricao && origem(l))))],
+    !lista.length && h('p', { class: 'vazio' }, 'Nada anotado neste mês.'),
   ];
 }
 function telaInstalar() {

@@ -104,3 +104,5 @@ select{font:inherit;color:inherit}
 .toque+h2{padding-top:14px}
 .perigo{border:1.5px solid var(--erro)}
 .convite{min-height:44px;margin-bottom:8px;flex:none}
+.linha .data{flex:none;color:var(--tinta2);font-size:15px}
+.toque+.lista{margin-top:12px}

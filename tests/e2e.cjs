@@ -50,7 +50,7 @@ const srv = http.createServer((q, r) => { const p = path.join(site, q.url === '/
   await digita('5000'); await p.fill('.oque', 'Mercado'); await paga('Nubank'); await p.getByText('Vai para janeiro.').waitFor(); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/12-aviso.png` });
   await digita('8990'); await p.fill('.oque', 'Gasolina'); await paga('Nubank'); await digita('2000'); await p.fill('.oque', 'Lanche'); await paga('Pix');
   await p.click('[data-aba=mes]'); assert.equal(await total(), 'R$ 120,00'); await foto('13-dezembro');
-  await p.click('[aria-label="Próximo mês"]'); assert.equal(await total(), 'R$ 139,90'); assert.match(await p.textContent('.fatura'), /Fatura Nubank139,90/); await foto('14-janeiro');
+  await p.click('[aria-label="Próximo mês"]'); assert.equal(await total(), 'R$ 139,90'); assert.match(await p.textContent('.fatura'), /Fatura Nubank139,90/); assert.deepEqual(await p.locator('li .data').allTextContents(), ['04/12', '04/12']); await foto('14-janeiro');
   await p.locator('.linha', { hasText: 'Mercado' }).click(); await p.fill('#f-data', '2026-12-02'); await p.click('.salvar'); assert.equal(await total(), 'R$ 170,00');
   // R$ 200 em 4x no crédito
   await p.evaluate(() => { const d = JSON.parse(localStorage['meus-gastos']); d.lancamentos = []; localStorage['meus-gastos'] = JSON.stringify(d); }); await p.reload();
