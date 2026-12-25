@@ -1,0 +1,70 @@
+// Fluxo completo num iPhone emulado. Uso: node tests/e2e.cjs <pasta-das-capturas>
+const { chromium, devices } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
+const site = path.join(__dirname, '../site');
+const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const srv = http.createServer((q, r) => { const p = path.join(site, q.url === '/' ? 'index.html' : q.url.split('?')[0]);
+  if (!fs.existsSync(p)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': T[p.split('.').pop()] }).end(fs.readFileSync(p)); });
+(async () => {
+  await new Promise((ok) => srv.listen(0, ok)); const url = `http://localhost:${srv.address().port}/`;
+  const b = await chromium.launch(); const { defaultBrowserType, ...ip } = devices['iPhone 13'];
+  const ctx = await b.newContext({ ...ip, locale: 'pt-BR', acceptDownloads: true }); const p = await ctx.newPage();
+  const erros = []; p.on('pageerror', (e) => erros.push(e.message)); p.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
+  const foto = async (n) => { await p.waitForTimeout(350); await p.evaluate(() => document.querySelector('#aviso').replaceChildren()); await p.screenshot({ path: `${out}/${n}.png` }); };
+  await p.goto(url); await foto('1-instalar');
+  await p.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })); await p.reload();
+  const digita = async (v) => { for (const d of v) await p.locator('.teclas button', { hasText: new RegExp(`^${d}$`) }).click(); };
+  const paga = (n) => p.locator('.pagar button', { hasText: n }).click();
+  const total = () => p.textContent('.sobra strong');
+  await paga('Pix'); await p.getByText('Digite o valor primeiro.').waitFor(); await foto('2-anotar-vazio');
+  for (const c of ['Nubank', 'Itaú']) { await paga('+ Cartão'); await p.click('.salvar'); assert.match(await p.textContent('#e-nome'), /apelido/); await p.fill('#f-nome', c); await p.click('.salvar'); }
+  await p.getByText('Entrou', { exact: true }).click(); await digita('420000'); await p.fill('.oque', 'Salário'); await paga('Conta');
+  await digita('18750'); await p.fill('.oque', 'Mercado'); await paga('Nubank');
+  await digita('9990'); await p.fill('.oque', 'Tênis'); await paga('Itaú');
+  await digita('3500'); await paga('Dinheiro');
+  await digita('1200'); await p.locator('[aria-label^="Apagar último"]').click(); assert.equal(await p.textContent('.quanto'), '1,20'); await digita('0'); await p.fill('.oque', 'Café'); await foto('3-anotar'); await paga('Pix');
+  await p.getByText('Saiu 12,00, Pix').waitFor().catch(() => { throw Error('aviso'); });
+  await p.locator('#aviso button').click(); await digita('1200'); await p.fill('.oque', 'Café'); await paga('Pix');
+  await p.click('[data-aba=mes]'); assert.equal(await total(), 'R$ 3.865,60'); await foto('4-mes');
+  await p.click('#saiu'); assert.equal(await p.locator('.partes li').count(), 4); await foto('5-mes-aberto'); await p.click('#saiu');
+  await p.locator('.linha', { hasText: 'Mercado' }).click(); await foto('6-editar'); await p.fill('#f-valor', '20000'); await p.locator('.opcoes label', { hasText: 'Pix' }).click(); await p.click('.salvar'); assert.equal(await total(), 'R$ 3.853,10');
+  await p.locator('.linha', { hasText: 'Mercado' }).click(); await p.getByText('Apagar', { exact: true }).click(); assert.equal(await total(), 'R$ 4.053,10'); await p.getByText('Desfazer').click(); assert.equal(await total(), 'R$ 3.853,10');
+  await p.click('[aria-label=Ajustes]'); await foto('7-ajustes'); await p.locator('dialog .linha', { hasText: 'Itaú' }).click(); await p.getByText('Remover cartão').click();
+  assert.equal(await p.locator('.meio', { hasText: 'Itaú' }).count(), 1);
+  await p.click('[aria-label=Ajustes]'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('dialog').getByText('Salvar cópia').click()]); const bk = `${out}/bk.json`; await d.saveAs(bk);
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(500); await ctx.setOffline(true); srv.closeAllConnections(); await p.reload();
+  await p.click('[data-aba=mes]'); assert.equal(await total(), 'R$ 3.853,10'); await ctx.setOffline(false);
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.click('[data-aba=mes]');
+  await p.click('[aria-label=Ajustes]'); await p.setInputFiles('input[type=file]', bk); await p.getByText('5 anotações recuperadas.').waitFor();
+  await p.click('[aria-label=Ajustes]'); await p.setInputFiles('input[type=file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') }); await p.getByText('não é uma cópia').waitFor();
+  await p.emulateMedia({ colorScheme: 'dark' }); await foto('8-mes-escuro'); await p.click('[data-aba=anotar]'); await digita('4590'); await foto('9-anotar-escuro');
+  await p.setViewportSize({ width: 320, height: 568 }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await foto('10-pequeno');
+  // Crédito que fecha dia 3
+  await p.setViewportSize({ width: 390, height: 844 }); await p.emulateMedia({ colorScheme: 'light' });
+  await p.clock.setFixedTime(new Date(2026, 11, 3, 12)); await p.evaluate(() => localStorage.clear()); await p.reload();
+  await paga('+ Cartão'); await p.fill('#f-nome', 'Nubank'); await p.fill('#f-fecha', '40'); await p.click('.salvar'); assert.match(await p.textContent('#e-fecha'), /1 a 31/);
+  await p.fill('#f-fecha', '3'); assert.equal(await p.textContent('#e-fecha'), ''); await foto('11-cartao'); await p.click('.salvar');
+  await digita('10000'); await p.fill('.oque', 'Farmácia'); await paga('Nubank'); assert.ok(!(await p.textContent('#aviso')).includes('Vai para'));
+  await p.clock.setFixedTime(new Date(2026, 11, 4, 12));
+  await digita('5000'); await p.fill('.oque', 'Mercado'); await paga('Nubank'); await p.getByText('Vai para janeiro.').waitFor(); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/12-aviso.png` });
+  await digita('8990'); await p.fill('.oque', 'Gasolina'); await paga('Nubank'); await digita('2000'); await p.fill('.oque', 'Lanche'); await paga('Pix');
+  await p.click('[data-aba=mes]'); assert.equal(await total(), 'R$ 120,00'); await foto('13-dezembro');
+  await p.click('[aria-label="Próximo mês"]'); assert.equal(await total(), 'R$ 139,90'); assert.match(await p.textContent('.fatura'), /Fatura Nubank139,90/); await foto('14-janeiro');
+  await p.locator('.linha', { hasText: 'Mercado' }).click(); await p.fill('#f-data', '2026-12-02'); await p.click('.salvar'); assert.equal(await total(), 'R$ 170,00');
+  // R$ 200 em 4x no crédito
+  await p.evaluate(() => { const d = JSON.parse(localStorage['meus-gastos']); d.lancamentos = []; localStorage['meus-gastos'] = JSON.stringify(d); }); await p.reload();
+  await digita('20000'); await p.fill('.oque', 'Tênis'); await p.selectOption('.vezes', '4'); assert.equal(await p.inputValue('.oque'), 'Tênis');
+  assert.equal(await p.textContent('.pagar'), 'Nubank+ Cartão'); await p.evaluate(() => document.activeElement.blur()); await foto('15-parcelar');
+  await paga('Nubank'); await p.getByText('4x de 50,00, a partir de janeiro.').waitFor(); assert.equal(await p.inputValue('.vezes'), '1');
+  await p.click('[data-aba=mes]'); assert.equal(await total(), 'R$ 0,00');
+  for (let i = 1; i <= 4; i++) { await p.click('[aria-label="Próximo mês"]'); assert.equal(await total(), 'R$ 50,00'); assert.equal(await p.textContent('.meio'), `${i} de 4`); if (i < 3) await foto(`${15 + i}-parcela${i}`); }
+  await p.click('[aria-label="Próximo mês"]'); assert.equal(await total(), 'R$ 0,00'); await p.click('[aria-label="Mês anterior"]');
+  await p.locator('.linha', { hasText: 'Tênis' }).click(); assert.equal(await p.inputValue('#f-valor'), '200,00'); await foto('18-editar');
+  await p.selectOption('dialog .vezes', '2'); await p.click('.salvar'); assert.equal(await total(), 'R$ 100,00');
+  await p.locator('.linha', { hasText: 'Tênis' }).click(); await p.locator('.opcoes label', { hasText: 'Pix' }).click(); assert.ok(!(await p.isVisible('dialog .vezes'))); await p.getByText('Cancelar').click();
+  await p.locator('.linha', { hasText: 'Tênis' }).click(); await p.getByText('Apagar a compra (2 parcelas)').click(); assert.equal(await total(), 'R$ 0,00');
+  await p.click('[aria-label="Próximo mês"]'); assert.equal(await total(), 'R$ 0,00');
+  await p.click('[data-aba=anotar]'); await p.setViewportSize({ width: 320, height: 568 }); await foto('19-pequeno'); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(erros, []); console.log('e2e ok'); await b.close(); srv.close();
+})().catch((e) => { console.error(e); process.exit(1); });
